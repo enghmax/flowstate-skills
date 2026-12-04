@@ -1,0 +1,37 @@
+syntax = "proto3";
+
+package com.hazem.examples;
+
+// A 3D position in meters, in the workcell frame.
+message Position3D {
+  double x = 1;
+  double y = 2;
+  double z = 3;
+}
+
+message PickPlacePlannerParams {
+  // Where the part is picked from.
+  Position3D pick_position = 1;
+  // Where the part is placed.
+  Position3D place_position = 2;
+  // Safe travel height above the higher of pick/place, in meters.
+  // Must be > 0. Defaults are rejected so plans stay explicit.
+  double clearance_m = 3;
+  // Cruise speed for travel moves, meters per second. Must be > 0.
+  double travel_speed_mps = 4;
+  // Approach/retreat speed near pick and place, meters per second. Must be > 0.
+  double approach_speed_mps = 5;
+}
+
+message PickPlacePlannerResult {
+  // Ordered plan steps, e.g. "move_to_pick_approach", "descend_to_pick",
+  // "grasp", "retreat", "move_to_place_approach", "descend_to_place",
+  // "release", "retreat".
+  repeated string steps = 1;
+  // Total planned travel distance across all moves, in meters.
+  double total_distance_m = 2;
+  // Estimated cycle time in seconds (travel + approach + grasp/release).
+  double estimated_cycle_time_s = 3;
+  // Travel height used for the horizontal move, in meters.
+  double travel_height_m = 4;
+}

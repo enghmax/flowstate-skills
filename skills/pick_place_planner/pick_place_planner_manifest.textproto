@@ -1,0 +1,31 @@
+# proto-file: https://github.com/intrinsic-ai/sdk/blob/main/intrinsic/skills/proto/skill_manifest.proto
+# proto-message: intrinsic_proto.skill.SkillManifest
+
+id {
+  package: "com.hazem.examples"
+  name: "pick_place_planner"
+}
+display_name: "Pick and Place Planner Skill"
+vendor {
+  display_name: "Hazem"
+}
+documentation {
+  description: "Plans an ordered pick-and-place cycle (approach, descend, grasp, retreat, travel, place, release) and estimates total distance and cycle time. Pure planning logic, no hardware dependencies; steps map onto Flowstate perception and motion-planning skills once beta access is available."
+}
+options {
+  supports_cancellation: false
+  python_config {
+    skill_module: "skills.pick_place_planner.pick_place_planner"
+    proto_module: "skills.pick_place_planner.pick_place_planner_pb2"
+    create_skill: "skills.pick_place_planner.pick_place_planner.PickPlacePlanner"
+  }
+}
+parameter {
+  message_full_name: "com.hazem.examples.PickPlacePlannerParams"
+  default_value {
+    type_url: "type.googleapis.com/com.hazem.examples.PickPlacePlannerParams"
+  }
+}
+return_type {
+  message_full_name: "com.hazem.examples.PickPlacePlannerResult"
+}

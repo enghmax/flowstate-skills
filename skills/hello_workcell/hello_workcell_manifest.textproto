@@ -1,0 +1,31 @@
+# proto-file: https://github.com/intrinsic-ai/sdk/blob/main/intrinsic/skills/proto/skill_manifest.proto
+# proto-message: intrinsic_proto.skill.SkillManifest
+
+id {
+  package: "com.hazem.examples"
+  name: "hello_workcell"
+}
+display_name: "Hello Workcell Skill"
+vendor {
+  display_name: "Hazem"
+}
+documentation {
+  description: "Starter skill: greets the operator, simulates workcell warm-up cycles, and reports readiness. No hardware dependencies."
+}
+options {
+  supports_cancellation: false
+  python_config {
+    skill_module: "skills.hello_workcell.hello_workcell"
+    proto_module: "skills.hello_workcell.hello_workcell_pb2"
+    create_skill: "skills.hello_workcell.hello_workcell.HelloWorkcell"
+  }
+}
+parameter {
+  message_full_name: "com.hazem.examples.HelloWorkcellParams"
+  default_value {
+    type_url: "type.googleapis.com/com.hazem.examples.HelloWorkcellParams"
+  }
+}
+return_type {
+  message_full_name: "com.hazem.examples.HelloWorkcellResult"
+}
