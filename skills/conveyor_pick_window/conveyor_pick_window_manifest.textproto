@@ -1,0 +1,31 @@
+# proto-file: https://github.com/intrinsic-ai/sdk/blob/main/intrinsic/skills/proto/skill_manifest.proto
+# proto-message: intrinsic_proto.skill.SkillManifest
+
+id {
+  package: "com.hazem.examples"
+  name: "conveyor_pick_window"
+}
+display_name: "Conveyor Pick Window Skill"
+vendor {
+  display_name: "Hazem"
+}
+documentation {
+  description: "Evaluates whether a robot can pick parts from a moving conveyor inside its reachable window: window time, latest safe cycle start, feasibility margin, sustainable picks per minute, and the belt speed that would make the cycle fit. Pure feasibility logic, no hardware dependencies; pairs with Flowstate perception and motion-planning skills once beta access is available."
+}
+options {
+  supports_cancellation: false
+  python_config {
+    skill_module: "skills.conveyor_pick_window.conveyor_pick_window"
+    proto_module: "skills.conveyor_pick_window.conveyor_pick_window_pb2"
+    create_skill: "skills.conveyor_pick_window.conveyor_pick_window.ConveyorPickWindow"
+  }
+}
+parameter {
+  message_full_name: "com.hazem.examples.ConveyorPickWindowParams"
+  default_value {
+    type_url: "type.googleapis.com/com.hazem.examples.ConveyorPickWindowParams"
+  }
+}
+return_type {
+  message_full_name: "com.hazem.examples.ConveyorPickWindowResult"
+}

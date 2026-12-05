@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+package com.hazem.examples;
+
+message ConveyorPickWindowParams {
+  // Conveyor belt speed, meters per second. Must be > 0.
+  double belt_speed_mps = 1;
+  // Length of the robot-reachable pick window along the belt, meters.
+  double window_length_m = 2;
+  // Center-to-center spacing between consecutive parts, meters.
+  double part_spacing_m = 3;
+  // Full robot pick cycle time (approach to retreat), seconds.
+  double cycle_time_s = 4;
+  // Vision + planning + reaction latency after detection, seconds. >= 0.
+  double latency_s = 5;
+  // Extra safety margin kept before the part leaves the window, seconds.
+  double safety_margin_s = 6;
+}
+
+message ConveyorPickWindowResult {
+  // Time a part spends inside the pick window, seconds.
+  double window_time_s = 1;
+  // Latest cycle start after detection that still finishes in-window.
+  double latest_start_s = 2;
+  // Slack between latest start and actual latency; negative = infeasible.
+  double margin_s = 3;
+  // True when the cycle fits with latency and safety margin applied.
+  bool feasible = 4;
+  // Sustainable picks per minute, bounded by cycle and part arrivals.
+  double max_picks_per_minute = 5;
+  // Parts simultaneously inside the window at the given spacing.
+  int32 parts_in_window = 6;
+  // Belt speed at which the cycle would exactly fit (margin zero).
+  double required_belt_speed_mps = 7;
+}
