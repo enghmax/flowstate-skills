@@ -1,0 +1,109 @@
+// عقد بيانات مهارة تسجيل أوضاع الإمساك (grasp-pose scorer contract).
+//
+// الغرض: رسائل المرشحين (candidates) والمعاملات والنتيجة لترتيب
+// أوضاع إمساك اقترحها الإدراك. الوحدات في أسماء الحقول: _m متر،
+// _deg درجات، الثقة بلا وحدة في [0, 1]، الدرجة في [0, 100].
+//
+// عقد التحقق (validation contract) يُنفَّذ في grasp_core.py على
+// مستويين: مدخلات فاسدة (قائمة فارغة/قيم خارج المجال/NaN) تعني
+// SkillError، أما وضع مرشح سيئ فيُرفض داخل النتيجة مع أسبابه
+// (rejection_reasons) ولا يُفشل الطلب كله.
+//
+// حالة النشر: المهارة محلية فقط، غير منشورة على GitHub بعد، وتنتظر
+// قرار نشر من Hazem. أرقام الحقول ثابتة بعد أي نشر مستقبلي؛
+// التوثيق هنا تعليقات فقط.
+
+syntax = "proto3";
+
+// حزمة أمثلة Hazem (example package) لهذا المستودع.
+package com.hazem.examples;
+
+// وضع إمساك مرشح واحد اقترحه الإدراك (one candidate grasp pose).
+message GraspCandidate {
+  // عرض القطعة بين الإصبعين عند هذا الوضع بالمتر (grasp width)؛
+  // في (0, 1.0] — يُقارن بفتحة القابض رفضًا صارمًا وتسجيلًا.
+  // Object width between the fingers at this pose, meters.
+  double grasp_width_m = 1;
+  // الخلوص الحر حول الأصابع عند هذا الوضع بالمتر (clearance)؛
+  // في [0, 1.0] — دون الحد الأدنى المطلوب يعني خطر اصطدام أصابع.
+  // Free space around the fingers at this pose, meters.
+  double clearance_m = 2;
+  // انحراف اتجاه الاقتراب عن المثالي بالدرجات (approach angle)؛
+  // في [0, 90] وصفر هو المثالي — الأكبر إمساك أميل وأخطر انزلاقًا.
+  // Deviation from the ideal approach direction, degrees; 0 is ideal.
+  double approach_angle_deg = 3;
+  // ثقة الإدراك في هذا الوضع (vision confidence) في [0, 1] بلا
+  // وحدة؛ دون الحد الأدنى تُرفض لأن الوضع نفسه مشكوك فيه.
+  // Perception confidence for this pose, 0..1.
+  double vision_confidence = 4;
+  // مسافة سفر الروبوت للوصول لهذا الوضع بالمتر (travel distance)؛
+  // في [0, 10] — عامل كلفة زمن في الدرجة لا شرط نجاح.
+  // Robot travel distance to reach this pose, meters.
+  double distance_m = 5;
+  // قابلية الوصول الحركية (reachable): false عندما استبعد تخطيط
+  // الحركة هذا الوضع مسبقًا — رفض صارم فوري لا درجة منخفضة.
+  // False when motion planning already ruled this pose out.
+  bool reachable = 6;
+}
+
+// معاملات طلب ترتيب واحد (single ranking request parameters).
+message GraspPoseScorerParams {
+  // أوضاع الإمساك المرشحة لقطعة واحدة من الإدراك (candidates)؛
+  // قائمة غير فارغة، وفهارس النتيجة تشير لمواضع هذه القائمة.
+  // Candidate grasp poses proposed by perception for one part.
+  repeated GraspCandidate candidates = 1;
+  // أقصى فتحة قابض بالمتر (gripper max width)؛ في (0, 1.0] —
+  // مرجع الرفض الصارم (أعرض منه = مستحيل) وملاءمة العرض معًا.
+  // Maximum gripper opening, meters. Must be > 0.
+  double gripper_max_width_m = 2;
+  // أدنى خلوص أصابع يجب أن يحققه الوضع بالمتر (min clearance)؛
+  // في [0, 1.0] — حد رفض صارم ومرجع تشبّع مكون الخلوص في الدرجة.
+  // Minimum finger clearance a pose must keep, meters. >= 0.
+  double min_clearance_m = 3;
+  // أدنى ثقة إدراك مقبولة (min confidence) في [0, 1]؛ دونها يُرفض
+  // الوضع بسبب low_vision_confidence.
+  // Minimum vision confidence a pose must have, 0..1.
+  double min_confidence = 4;
+  // أقصى انحراف زاوية اقتراب مقبول بالدرجات (max angle)؛ في
+  // (0, 90] — فوقه يُرفض الوضع بسبب approach_angle_too_steep.
+  // Maximum approach-angle deviation accepted, degrees.
+  double max_angle_deg = 5;
+}
+
+// نتيجة تقييم مرشح واحد (scoring outcome for one candidate).
+message ScoredPose {
+  // فهرس المرشح في قائمة معاملات الطلب (index) — رابط النتيجة
+  // بمدخلها؛ الترتيب في ranked لا يغيّر هذا الفهرس الأصلي.
+  // Index into the params candidate list.
+  int32 index = 1;
+  // الدرجة الموزونة في [0, 100] (weighted score)؛ صفر للمرفوضين
+  // دائمًا، والأعلى أفضل بين المقبولين.
+  // Weighted score 0..100; 0 for rejected poses.
+  double score = 2;
+  // اجتياز كل القيود الصارمة (accepted): true يعني قابلًا للمحاولة
+  // بترتيب درجته، وfalse يعني تخطّيه مع قراءة أسبابه.
+  // True when the pose passed every hard constraint.
+  bool accepted = 3;
+  // أسباب رفض الوضع (rejection reasons) بأسماء ثابتة: unreachable،
+  // wider_than_gripper، insufficient_clearance،
+  // low_vision_confidence، approach_angle_too_steep — فارغة عند
+  // القبول، وقد تحمل أكثر من سبب واحد للتشخيص الكامل.
+  // Rejection reasons for rejected poses; empty when accepted.
+  repeated string rejection_reasons = 4;
+}
+
+// نتيجة الترتيب النهائية (final ranking result) الجاهزة للتسلسل.
+message GraspPoseScorerResult {
+  // كل الأوضاع مرتّبة (ranked): مقبولون الأفضل أولًا (ترتيب
+  // المحاولة والتراجع عند الفشل) ثم مرفوضون بترتيب الإدخال للسجل.
+  // All poses, best accepted first, then rejected in input order.
+  repeated ScoredPose ranked = 1;
+  // فهرس أفضل وضع مقبول (best index) في قائمة الطلب، أو ‎-1‎ عند
+  // غياب أي مقبول — إشارة صريحة للتسلسل ألا يحاول أي إمساك.
+  // Index of the best accepted pose, or -1 when none is accepted.
+  int32 best_index = 2;
+  // عدد الأوضاع التي اجتازت كل القيود الصارمة (accepted count)؛
+  // صفر مع best_index=-1 يعني أن الإدراك يحتاج اقتراحات جديدة.
+  // How many poses passed every hard constraint.
+  int32 accepted_count = 3;
+}

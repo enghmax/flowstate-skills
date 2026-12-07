@@ -1,0 +1,63 @@
+# بيان مهارة تسجيل أوضاع الإمساك (skill manifest) — بطاقة هوية المهارة لدى Flowstate.
+#
+# الغرض: تعريف المهارة لـ Flowstate دون تشغيل كودها: هوية، وصف
+# كتالوج، ربط بايثون (تنفيذ + proto مولّدة + صنف إنشاء)، وعقدا
+# المعاملات والنتيجة. هدف skill_manifest في BUILD يتحقق من الملف
+# مقابل رسالة العقد عند البناء.
+#
+# معنى النشر (deployment meaning): id هوية ثابتة؛ الوصف يشرح
+# الرفض الصارم بأسبابه والتسجيل 0..100 وحدود النموذج (ترتيب
+# حسابي لا ضمان إمساك فيزيائي). حالة المهارة: محلية فقط، غير
+# منشورة على GitHub بعد، وتنتظر قرار نشر من Hazem — وجود هذا
+# البيان جاهزية بناء لا نشر فعلي. القيم لا تُغيَّر — تعليقات فقط.
+#
+# proto-file: https://github.com/intrinsic-ai/sdk/blob/main/intrinsic/skills/proto/skill_manifest.proto
+# proto-message: intrinsic_proto.skill.SkillManifest
+
+# هوية المهارة الفريدة (unique skill id): حزمة + اسم ثابتان.
+id {
+  # فضاء أسماء أمثلة Hazem الموافق لحزمة proto.
+  package: "com.hazem.examples"
+  # اسم المهارة داخل الحزمة.
+  name: "grasp_pose_scorer"
+}
+# الاسم المعروض في واجهات Flowstate (display name).
+display_name: "Grasp Pose Scorer Skill"
+# جهة النشر (vendor) المعروضة في الكتالوج عند أي نشر مستقبلي.
+vendor {
+  display_name: "Hazem"
+}
+# توثيق الكتالوج (catalog documentation): يشرح الرفض الصارم
+# بأسبابه ومكونات الدرجة الخمسة وفكرة التراجع بالترتيب عند الفشل.
+documentation {
+  description: "Ranks candidate grasp poses from a perception skill for vision-guided pick-and-place: hard-rejects unreachable, too-wide, low-clearance, low-confidence or steep-angle poses (keeping the reasons), then scores the survivors 0..100 on gripper-width fit, clearance margin, approach angle, vision confidence and travel distance, so a sequence can try the best pose first and fall back in order. Pure scoring logic, no hardware dependencies; pairs with Flowstate perception and motion-planning skills once beta access is available."
+}
+# خيارات تشغيل المهارة (runtime options).
+options {
+  # دعم الإلغاء: false — الترتيب حساب لحظي لا عملية طويلة تُقاطَع.
+  supports_cancellation: false
+  # إعداد بايثون: كيف يحمّل Flowstate المهارة وينشئها.
+  python_config {
+    # وحدة الغلاف المنفّذة (skill module)؛ النواة تُستورد عبرها.
+    skill_module: "skills.grasp_pose_scorer.grasp_pose_scorer"
+    # وحدة proto المولّدة (proto module) لأنواع العقد.
+    proto_module: "skills.grasp_pose_scorer.grasp_pose_scorer_pb2"
+    # صنف الإنشاء (create_skill) الذي يُبنى عند تحميل المهارة.
+    create_skill: "skills.grasp_pose_scorer.grasp_pose_scorer.GraspPoseScorer"
+  }
+}
+# عقد المعاملات (parameter contract): رسالة المرشحين وحدود القبول.
+parameter {
+  # الاسم الكامل لرسالة المعاملات في حزمة proto.
+  message_full_name: "com.hazem.examples.GraspPoseScorerParams"
+  # قيمة افتراضية فارغة النوع عند الاستدعاء بلا معاملات صريحة؛
+  # قائمة مرشحين فارغة ترفضها النواة بـ SkillError واضح.
+  default_value {
+    type_url: "type.googleapis.com/com.hazem.examples.GraspPoseScorerParams"
+  }
+}
+# عقد النتيجة (return contract): رسالة الترتيب وأسباب الرفض.
+return_type {
+  # الاسم الكامل لرسالة النتيجة في حزمة proto.
+  message_full_name: "com.hazem.examples.GraspPoseScorerResult"
+}
